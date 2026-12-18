@@ -167,29 +167,42 @@ http_archive(
 
 # TODO(b/177694034): Follow the new format for tensorflow import after TF 2.5.
 #here
-# Corresponds to tag v2.21.0
-TENSORFLOW_COMMIT = "a481b10260dfdf833a1b16007eead49c1d7febf3"
+# Corresponds to tag v2.22.0
+TENSORFLOW_COMMIT = "b3c3b32d1f3d78ea64e375cf9cd344119e5a4120"
 
 http_archive(
     name = "org_tensorflow_no_deps",
-    patches = [
-        "//third_party:tensorflow_expose_example_proto.patch",
+    patch_cmds = [
+        "echo 'proto_library(' > tensorflow/core/example/BUILD",
+        "echo '    name = \"example_proto_genproto\",' >> tensorflow/core/example/BUILD",
+        "echo '    srcs = [' >> tensorflow/core/example/BUILD",
+        "echo '        \"example.proto\",' >> tensorflow/core/example/BUILD",
+        "echo '        \"feature.proto\",' >> tensorflow/core/example/BUILD",
+        "echo '    ],' >> tensorflow/core/example/BUILD",
+        "echo '    visibility = [\"//visibility:public\"],' >> tensorflow/core/example/BUILD",
+        "echo ')' >> tensorflow/core/example/BUILD",
+        "echo '' >> tensorflow/core/example/BUILD",
+        "echo 'cc_proto_library(' >> tensorflow/core/example/BUILD",
+        "echo '    name = \"example_proto\",' >> tensorflow/core/example/BUILD",
+        "echo '    visibility = [\"//visibility:public\"],' >> tensorflow/core/example/BUILD",
+        "echo '    deps = [\":example_proto_genproto\"],' >> tensorflow/core/example/BUILD",
+        "echo ')' >> tensorflow/core/example/BUILD",
     ],
-    sha256 = "ef3568bb4865d6c1b2564fb5689c19b6b9a5311572cd1f2ff9198636a8520921",
+    sha256 = "fe0826a42d59c7513ff3ba4b200d8faa0f0e9aa98715146c347ca2062b01ab2a",
     strip_prefix = "tensorflow-%s" % TENSORFLOW_COMMIT,
     urls = [
         "https://github.com/tensorflow/tensorflow/archive/%s.tar.gz" % TENSORFLOW_COMMIT,
     ],
 )
 
-PYBIND11_COMMIT = "8a099e44b3d5f85b20f05828d919d2332a8de841"  # 2.11.1
+PYBIND11_VERSION = "2.13.6"
 
 http_archive(
     name = "pybind11",
     build_file = "//third_party:pybind11.BUILD",
-    sha256 = "8f4b7f28d214e36301435c055076c36186388dc9617117802cba8a059347cb00",
-    strip_prefix = "pybind11-%s" % PYBIND11_COMMIT,
-    urls = ["https://github.com/pybind/pybind11/archive/%s.zip" % PYBIND11_COMMIT],
+    sha256 = "e08cb87f4773da97fa7b5f035de8763abc656d87d5773e62f6da0587d1f0ec20",
+    strip_prefix = "pybind11-%s" % PYBIND11_VERSION,
+    urls = ["https://github.com/pybind/pybind11/archive/v%s.tar.gz" % PYBIND11_VERSION],
 )
 
 http_archive(

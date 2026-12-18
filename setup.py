@@ -223,6 +223,7 @@ setup(
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
         "Programming Language :: Python :: 3 :: Only",
         "Topic :: Scientific/Engineering",
         "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -235,27 +236,27 @@ setup(
     # Make sure to sync the versions of common dependencies (absl-py, numpy,
     # six, and protobuf) with TF.
     install_requires=[
-        "absl-py>=0.9,<2.0.0",
+        "absl-py>=0.9,<3.0.0",
         "apache-beam[gcp]>=2.53,<3",
         # TODO(b/139941423): Consider using multi-processing provided by
         # Beam's DirectRunner.
         "joblib>=1.2.0",  # Dependency for multi-processing.
         "numpy>=1.22.0",
         "pandas>=1.0,<3",
-        "protobuf>=6.0.0,<7.0.0",
+        "protobuf>=6.31.1,<8.0.0",
         "pyarrow>=14",
         "pyfarmhash>=0.2.2,<0.4",
         "six>=1.12,<2",
-        "tensorflow>=2.21,<2.22",
+        "tensorflow>=2.22,<2.23",
         "tensorflow-metadata"
         + select_constraint(
-            default=">=1.21.0,<1.22",
+            default=">=1.22.0,<1.23",
             nightly=">=1.22.0.dev",
             git_master="@git+https://github.com/tensorflow/metadata@master",
         ),
         "tfx-bsl"
         + select_constraint(
-            default=">=1.21.0,<1.22",
+            default=">=1.22.0,<1.23",
             nightly=">=1.22.0.dev",
             git_master="@git+https://github.com/tensorflow/tfx-bsl@master",
         ),

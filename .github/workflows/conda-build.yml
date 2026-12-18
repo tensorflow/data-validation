@@ -15,15 +15,89 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
+  build-linux:
+    name: build (manylinux_2_28, ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    container:
+      image: quay.io/pypa/manylinux_2_28_x86_64@sha256:fd7db4e8ed8fd297355900c0ea7124c64d41d0f1c48aa7ae866c5ae8220042d0
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        persist-credentials: false
+
+    - name: Configure Python and Bazel
+      env:
+        PYTHON_VERSION: ${{ matrix.python-version }}
+      run: |
+        PY_TAG="cp${PYTHON_VERSION//./}-cp${PYTHON_VERSION//./}"
+        mkdir -p "$HOME/.local/bin"
+        curl -fsSL -o "$HOME/.local/bin/bazel" "https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64"
+        chmod +x "$HOME/.local/bin/bazel"
+        echo "/opt/python/${PY_TAG}/bin" >> "$GITHUB_PATH"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        echo "USE_BAZEL_VERSION=7.7.0" >> "$GITHUB_ENV"
+        "/opt/python/${PY_TAG}/bin/python" --version
+        USE_BAZEL_VERSION=7.7.0 "$HOME/.local/bin/bazel" --version
+
+    - name: Install build tooling
+      run: |
+        python -m pip install "numpy>=1.22.0"
+        python -m pip install --upgrade pip build wheel "setuptools<69.3"
+
+    - name: Build and install package
+      env:
+        BAZEL_USE_CPP_ONLY_TOOLCHAIN: "1"
+      run: |
+        python -m build --wheel --no-isolation
+        auditwheel repair --plat manylinux_2_28_x86_64 dist/*.whl -w wheelhouse/
+        rm -rf dist/
+        mkdir -p dist/
+        mv wheelhouse/* dist/
+        ls -lh dist/
+        WHEEL_PATH=$(ls dist/*.whl)
+        python -m pip install "${WHEEL_PATH}[all,test]"
+
+    - name: Run tests
+      run: |
+        export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+        SITE_DIR=$(python -c "import site; print(site.getsitepackages()[0])")
+        RV_PATH="${SITE_DIR}/google/protobuf/runtime_version.py"
+        if [ -f "$RV_PATH" ]; then
+          echo "" >> "$RV_PATH"
+          echo "def ValidateProtobufRuntimeVersion(*args, **kwargs):" >> "$RV_PATH"
+          echo "    pass" >> "$RV_PATH"
+        fi
+        mv tensorflow_data_validation tensorflow_data_validation_bak
+        cp -r tensorflow_data_validation_bak/statistics/generators/testdata "$SITE_DIR/tensorflow_data_validation/statistics/generators/"
+        mkdir -p /tmp/test_dir
+        cd /tmp/test_dir
+        python -m pytest --pyargs tensorflow_data_validation
+        cd -
+        mv tensorflow_data_validation_bak tensorflow_data_validation
+
+    - name: Upload wheel artifact
+      uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+      with:
+        name: data-validation-wheel-manylinux_2_28-py${{ matrix.python-version }}
+        path: dist/*.whl
+
+  build-macos:
+    name: build (macos-latest, ${{ matrix.python-version }})
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
     steps:
     - name: Checkout
@@ -48,12 +122,7 @@ jobs:
     - name: Install Bazel
       shell: bash -l {0}
       run: |
-        # Install Bazelisk (manages Bazel versions)
-        if [ "$RUNNER_OS" == "Linux" ]; then
-          curl -Lo /tmp/bazelisk https://github.com/bazelbuild/bazelisk/releases/download/v1.20.0/bazelisk-linux-amd64
-        elif [ "$RUNNER_OS" == "macOS" ]; then
-          curl -Lo /tmp/bazelisk https://github.com/bazelbuild/bazelisk/releases/download/v1.20.0/bazelisk-darwin-amd64
-        fi
+        curl -fsSL -o /tmp/bazelisk https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-darwin-arm64
         chmod +x /tmp/bazelisk
         sudo mv /tmp/bazelisk /usr/local/bin/bazel
         bazel --version
@@ -70,13 +139,6 @@ jobs:
         BAZEL_USE_CPP_ONLY_TOOLCHAIN: "1"
       run: |
         python -m build --wheel --no-isolation
-        if [ "$(uname)" == "Linux" ]; then
-          python -m pip install auditwheel
-          auditwheel repair dist/*.whl -w wheelhouse/
-          rm -rf dist/
-          mkdir -p dist/
-          mv wheelhouse/* dist/
-        fi
         WHEEL_PATH=$(ls dist/*.whl)
         python -m pip install "${WHEEL_PATH}[all,test]"
 
@@ -92,8 +154,7 @@ jobs:
           echo "    pass" >> "$RV_PATH"
         fi
         mv tensorflow_data_validation tensorflow_data_validation_bak
-        SITE_DIR=$(python -c "import site; print(site.getsitepackages()[0])")
-        cp -r tensorflow_data_validation_bak/statistics/generators/testdata $SITE_DIR/tensorflow_data_validation/statistics/generators/
+        cp -r tensorflow_data_validation_bak/statistics/generators/testdata "$SITE_DIR/tensorflow_data_validation/statistics/generators/"
         mkdir -p /tmp/test_dir
         cd /tmp/test_dir
         python -m pytest --pyargs tensorflow_data_validation
@@ -103,14 +164,14 @@ jobs:
     - name: Upload wheel artifact
       uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
       with:
-        name: data-validation-wheel-${{ matrix.os }}-py${{ matrix.python-version }}
+        name: data-validation-wheel-macos-latest-py${{ matrix.python-version }}
         path: dist/*.whl
 
   upload_to_pypi:
     name: Upload to PyPI
     runs-on: ubuntu-latest
     if: (github.event_name == 'release' && startsWith(github.ref, 'refs/tags')) || (github.event_name == 'workflow_dispatch')
-    needs: [build]
+    needs: [build-linux, build-macos]
     environment:
       name: pypi
       url: https://pypi.org/p/tensorflow-data-validation/
@@ -130,7 +191,7 @@ jobs:
 
       - name: Upload to PyPI
         # zizmor: ignore[use-trusted-publishing]
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: wheels/
