@@ -8,12 +8,12 @@ def tf_data_validation_workspace():
 
     git_repository(
         name = "com_github_tensorflow_metadata",
-        commit = "da17f4557749ae122284c5be3e43a2f211d3e6e2",
+        commit = "01c4b46f72cb0f5754ec1639b77b41efee6f35fb",
         remote = "https://github.com/tensorflow/metadata.git",
     )
 
     git_repository(
         name = "com_github_tfx_bsl",
-        commit = "79a4c97cec4ecbad3e95838e990f9b3a0c6439c0",
+        commit = "30b77f5e1e4dfb8f836363a416be3b44df4b6bc2",
         remote = "https://github.com/tensorflow/tfx-bsl.git",
     )
