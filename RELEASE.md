@@ -4,6 +4,28 @@
 
 ## Major Features and Improvements
 
+*   N/A
+
+## Bug Fixes and Other Changes
+
+*   N/A
+
+## Known Issues
+
+*   N/A
+
+## Breaking Changes
+
+*   N/A
+
+## Deprecation
+
+*   N/A
+
+# Version 1.22.0
+
+## Major Features and Improvements
+
 *   Added support for Python 3.14.
 
 ## Bug Fixes and Other Changes
@@ -13,6 +35,7 @@
 *   Depends on `absl-py>=0.9,<3.0.0`.
 *   Depends on `tensorflow-metadata>=1.22.0,<1.23` and `tfx-bsl>=1.22.0,<1.23`.
 *   Upgraded `pybind11` to `2.13.6` for Python 3.14 compatibility.
+*   Migrated Linux PyPI wheel builds to `manylinux_2_28_x86_64` containers for broad glibc compatibility across Linux distributions.
 
 ## Known Issues
 
